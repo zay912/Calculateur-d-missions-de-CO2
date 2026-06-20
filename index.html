@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Comparateur Multimodal Logistique &amp; Documentation</title>
+
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --navy: #0B1F33;
+      --navy-soft: #142F4A;
+      --paper: #F2EFE6;
+      --road: #B5562C;
+      --green: #2b9348;
+      --amber: #d97706;
+      --ink: #14202B;
+      --ink-dim: #5B6B78;
+      --line: #C9C2AE;
+      --card-bg: #ffffff;
+      --input-bg: #F2EFE6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: sans-serif;
+      padding-bottom: 60px;
+    }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--navy);
+      color: #fff;
+      padding: 12px 24px;
+      border-bottom: 3px solid var(--road);
+    }
+    .logo { font-weight: bold; font-size: 18px; display: flex; align-items: center; gap: 10px; }
+    
+    .nav-links a {
+      color: #fff;
+      text-decoration: none;
+      font-size: 14px;
+      margin-left: 20px;
+      border-bottom: 2px solid transparent;
+      padding-bottom: 4px;
+    }
+    .nav-links a:hover, .nav-links a.active {
+      border-color: var(--road);
+    }
+
+    header { padding: 20px 24px; max-width: 1400px; margin: 0 auto; }
+    h1 { font-size: 28px; margin-bottom: 6px; }
+
+    .app-container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 380px 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 1024px) {
+      .app-container { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 20px;
+      height: fit-content;
+    }
+    .panel-title {
+      font-size: 12px;
+      text-transform: uppercase;
+      color: var(--ink-dim);
+      margin: 15px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px dashed var(--line);
+    }
+    .panel-title:first-child { margin-top: 0; }
+
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    
+    input, select {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      background: var(--input-bg);
+      color: var(--ink);
+    }
+
+    .search-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn-search, .btn-export {
+      width: 100%; padding: 10px; background: var(--navy); color: white;
+      font-weight: 600; cursor: pointer; border: none; border-radius: 6px; margin-top: 5px;
+    }
+    .btn-search:hover, .btn-export:hover { background: var(--navy-soft); }
+
+    .export-bar { display: flex; gap: 10px; margin-bottom: 15px; align-items: flex-end; }
+    .weather-selector-box { flex-grow: 1; display: flex; flex-direction: column; gap: 4px; }
+    .weather-selector-box label { font-size: 12px; font-weight: 600; color: var(--ink-dim); }
+
+    #map { height: 180px; border-radius: 6px; margin: 10px 0; border: 1px solid var(--line); }
+
+    .weather-alert-box {
+      background: #fffbeb; border-left: 4px solid var(--amber); color: #92400e;
+      padding: 10px; border-radius: 6px; font-size: 12px; margin-bottom: 15px;
+      display: flex; align-items: center; gap: 10px;
+    }
+
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .card { background: var(--card-bg); border: 1.5px solid var(--line); border-radius: 8px; padding: 14px; cursor: pointer; }
+    .card.best { border-color: var(--navy); background: #f4f7fa; }
+    .card.green-choice { border-color: var(--green); }
+    .card-header { display: flex; justify-content: space-between; font-size: 11px; color: var(--ink-dim); font-weight: bold; }
+    .badge { padding: 2px 4px; border-radius: 4px; font-size: 9px; color: #fff; }
+    .badge.eco { background: var(--navy); }
+    .badge.green { background: var(--green); }
+    .card-icon { font-size: 20px; margin: 5px 0; }
+    .metric { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; }
+
+    .table-responsive { width: 100%; overflow-x: auto; margin-bottom: 20px; border-radius: 8px; border: 1px solid var(--line); }
+    table { width: 100%; border-collapse: collapse; background: var(--card-bg); text-align: left; font-size: 13px;}
+    th, td { padding: 10px; border-bottom: 1px solid var(--line); }
+    th { background: var(--navy); color: white; }
+
+    .devis-box { background: #fdfbf7; border: 2px dashed var(--line); border-radius: 8px; padding: 20px; }
+    .devis-header { display: flex; justify-content: space-between; border-bottom: 2px solid var(--ink); padding-bottom: 8px; margin-bottom: 12px;}
+    .devis-row { display: flex; justify-content: space-between; padding: 4px 0; font-size: 13px; }
+
+    .info-box { background: var(--input-bg); border-left: 4px solid var(--green); padding: 12px; border-radius: 4px; margin-bottom: 15px; font-size: 13px; }
+
+    /* --- STYLES ZONE DOCUMENTATION PROJET PRO --- */
+    .doc-container {
+      max-width: 1400px;
+      margin: 30px auto;
+      padding: 0 24px;
+    }
+    .doc-panel {
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 30px;
+      margin-bottom: 25px;
+    }
+    .doc-panel h2 { font-size: 20px; color: var(--navy); margin-bottom: 15px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--paper); padding-bottom: 8px; }
+    .doc-panel h3 { font-size: 15px; color: var(--road); margin: 20px 0 10px; }
+    .doc-panel p { font-size: 14px; line-height: 1.6; margin-bottom: 12px; }
+    .doc-panel ul, .doc-panel ol { margin-left: 20px; margin-bottom: 15px; font-size: 14px; }
+    .doc-panel li { margin-bottom: 6px; }
+    .doc-panel code { background: var(--input-bg); padding: 2px 5px; border-radius: 4px; font-family: monospace; font-size: 12px; color: var(--road); font-weight: bold;}
+    
+    .author-badge {
+      background: var(--navy-soft); color: #fff; padding: 15px; border-radius: 6px; text-align: center; margin-top: 10px; font-size: 14px;
+    }
+    .grid-modes { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; margin-top: 15px; }
+    .mode-box { border: 1px solid var(--line); border-radius: 6px; padding: 15px; background: #faf9f6; }
+    .image-placeholder {
+      background: #e2e8f0; border: 1px dashed var(--line); border-radius: 6px; height: 150px;
+      display: flex; align-items: center; justify-content: center; color: var(--ink-dim); font-size: 13px; margin: 10px 0; overflow: hidden;
+    }
+    .image-placeholder img { width: 100%; height: 100%; object-fit: cover; }
+    
+    /* Gestion de l'affichage des sections */
+    .tab-content { display: block; }
+  </style>
+</head>
+<body>
+
+  <nav class="navbar">
+    <div class="logo">
+      <i class="fa-solid fa-layer-group" style="color:var(--road)"></i>
+      <span>Logistique Globale Multimodale</span>
+    </div>
+    <div class="nav-links">
+      <a href="#calculateur" class="active"><i class="fa-solid fa-calculator"></i> Calculateur</a>
+      <a href="#documentation"><i class="fa-solid fa-book"></i> Guide &amp; Projet Pro</a>
+    </div>
+  </nav>
+
+  <div id="calculateur" class="tab-content">
+    <header>
+      <h1>Calculateur Multimodal &amp; Facturation</h1>
+      <p style="color: var(--ink-dim)">Douane, rupture de charge, météo simulée et génération de factures proforma.</p>
+    </header>
+
+    <div class="app-container">
+      <aside class="panel">
+        <div class="panel-title">1. Axe Géographique</div>
+        <div class="field">
+          <div class="search-row">
+            <div>
+              <label>Origine</label>
+              <input type="text" id="city-start" value="Athis-Mons">
+            </div>
+            <div>
+              <label>Destination</label>
+              <input type="text" id="city-end" value="Shanghai">
+            </div>
+          </div>
+          <button class="btn-search" onclick="searchRoute()">Analyser l'itinéraire</button>
+        </div>
+
+        <div id="map"></div>
+
+        <div class="weather-alert-box" id="weather-banner">
+          <i class="fa-solid fa-cloud-bolt"></i>
+          <div><span id="weather-title" style="font-weight:700">Trafic Normal</span> : <span id="weather-desc">Aucun retard à signaler.</span></div>
+        </div>
+
+        <div class="panel-title">2. Fret &amp; Spécifications</div>
+        <div class="field">
+          <label>Distance Principale (km)</label>
+          <input type="number" id="distance" value="9230" min="1" oninput="renderAll()">
+        </div>
+        <div class="field">
+          <label>Poids de la cargaison (kg)</label>
+          <input type="number" id="weight" value="1500" min="1" oninput="renderAll()">
+        </div>
+        <div class="field">
+          <label>Valeur Marchandise (€)</label>
+          <input type="number" id="cargo-value" value="25000" min="0" oninput="renderAll()">
+        </div>
+        <div class="field">
+          <label>Catégorie Douane</label>
+          <select id="customs-cat" onchange="renderAll()">
+            <option value="tech" selected>Électronique / High-Tech (4.5%)</option>
+            <option value="textile">Textile / Vêtements (12%)</option>
+            <option value="food">Produits Alimentaires (8%)</option>
+          </select>
+        </div>
+
+        <div class="panel-title">3. Dernier Kilomètre</div>
+        <div class="field">
+          <label>Distance Hub ➔ Entrepôt (km)</label>
+          <input type="number" id="last-mile-dist" value="45" min="0" oninput="renderAll()">
+        </div>
+        <div class="field">
+          <label>Véhicule de livraison</label>
+          <select id="last-mile-vehicle" onchange="renderAll()">
+            <option value="electric-van">Fourgon Électrique</option>
+            <option value="diesel-truck">Camion Diesel Standard</option>
+          </select>
+        </div>
+
+        <div class="panel-title">4. Paramètres</div>
+        <div class="field">
+          <label>Marge commerciale (%)</label>
+          <input type="number" id="profit-margin" value="15" min="0" max="100" oninput="renderAll()">
+        </div>
+        <div class="field">
+          <label>Référence Client</label>
+          <input type="text" id="client-name" value="ALIBABA GROUP" oninput="updateInvoiceStyle()">
+        </div>
+      </aside>
+
+      <main class="results-area">
+        <div class="export-bar">
+          <div class="weather-selector-box">
+            <label for="weather-select"><i class="fa-solid fa-cloud-sun" style="color:var(--amber)"></i> Condition Météo / Aléa</label>
+            <select id="weather-select" onchange="selectWeatherEvent(this.value)">
+              <option value="3">Météo Excellente (Aucun incident)</option>
+              <option value="0">Typhon Pacifique (+5j Mer)</option>
+              <option value="1">Grève des contrôleurs (+18h Air)</option>
+              <option value="2">Blocage Frontière (+24h Route)</option>
+            </select>
+          </div>
+          <button style="max-width: 120px;" class="btn-export" onclick="exportPDF()"><i class="fa-solid fa-file-pdf" style="color:red"></i> PDF</button>
+          <button style="max-width: 120px;" class="btn-export" onclick="exportExcel()"><i class="fa-solid fa-file-excel" style="color:green"></i> Excel</button>
+        </div>
+
+        <div class="info-box" id="eco-summary-box"></div>
+        <div class="cards-grid" id="cards-container"></div>
+
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>Mode Principal</th>
+                <th>Fret de Base</th>
+                <th>Dernier Km</th>
+                <th>Douane Est.</th>
+                <th>Total Client (HT)</th>
+                <th>CO₂ Total</th>
+                <th>Délai Global</th>
+              </tr>
+            </thead>
+            <tbody id="table-body"></tbody>
+          </table>
+        </div>
+
+        <div class="chart-container" style="background:#fff; padding:15px; border-radius:8px; border:1px solid var(--line); margin-bottom:20px;">
+          <div style="font-size:13px; font-weight:700; margin-bottom:10px;"><i class="fa-solid fa-chart-bar"></i> Impact Carbone Global (kg CO₂)</div>
+          <canvas id="analyticsChart" style="max-height: 200px;"></canvas>
+        </div>
+
+        <div class="devis-box">
+          <div class="devis-header">
+            <div>
+              <h3 style="text-transform:uppercase;">Facture Proforma</h3>
+              <p style="font-size:11px; color:var(--ink-dim)">AK GLOBAL LOGISTICS</p>
+            </div>
+            <div style="text-align:right">
+              <p style="font-weight:700; font-size:14px;" id="inv-mode-title">MODE : -</p>
+              <p style="font-size:11px; color:var(--ink-dim)">Destinataire : <span id="inv-client-label"></span></p>
+            </div>
+          </div>
+          <div id="devis-content">
+            <p style="text-align:center; font-size:13px; color:var(--ink-dim); padding: 15px 0;">Sélectionnez une carte de transport pour générer la facture.</p>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <hr style="border: 0; border-top: 2px dashed var(--line); margin: 40px 0;">
+
+  <div id="documentation" class="doc-container">
+    <div class="doc-panel">
+      <h2><i class="fa-solid fa-graduation-cap" style="color:var(--road)"></i> Cadre du Projet Professionnel</h2>
+      <p>Cette application web d'aide à la décision et de tarification internationale a été entièrement pensée, modélisée et intégrée par <strong>Ali Karou</strong> dans le cadre de la validation de son <strong>Projet Professionnel</strong>.</p>
+      <div class="author-badge">
+        Solution conçue et optimisée pour la supply-chain : <strong>Ali Karou © 2026</strong>
+      </div>
+    </div>
+
+    <div class="doc-panel">
+      <h2><i class="fa-solid fa-compass" style="color:var(--navy)"></i> Guide d'Utilisation du Site</h2>
+      <ul>
+        <li><b>Simuler un axe :</b> Entrez votre ville de départ et d'arrivée, puis cliquez sur <i>Analyser l'itinéraire</i>. La carte dynamique et la distance orthodromique réelle s'ajusteront instantanément.</li>
+        <li><b>Calcul automatique :</b> Dès que vous modifiez le poids, la valeur de la marchandise ou la marge, l'ensemble des graphiques, coûts et bilans carbones se mettent à jour en tâche de fond.</li>
+        <li><b>Édition proforma :</b> Cliquez sur l'un des 4 blocs de transport pour éditer instantanément la facture commerciale proforma correspondante au bas du tableau de bord.</li>
+      </ul>
+    </div>
+
+    <div class="doc-panel">
+      <h2><i class="fa-solid fa-calculator" style="color:var(--green)"></i> Méthodologie et Règles de Calcul</h2>
+      <h3>1. Tarification du Fret de Base</h3>
+      <p>Le prix de revient constructeur dépend d'un coût fixe d'accès à l'infrastructure additionné au coût kilométrique indexé sur le poids en tonnes :</p>
+      <p><code>Coût de Base = (Distance × Poids en Tonne × Tarif Mode) + Coût Fixe</code></p>
+      
+      <h3>2. Droits et Taxes de Douane</h3>
+      <p>Le système calcule l'assiette douanière à partir de la valeur déclarée de la marchandise selon les typologies douanières standards :</p>
+      <ul>
+        <li>High-Tech / Électronique : <code>4.5%</code></li>
+        <li>Textile et Habillement : <code>12%</code></li>
+        <li>Produits Alimentaires : <code>8%</code></li>
+      </ul>
+
+      <h3>3. Application de la Marge Commerciale</h3>
+      <p>Le prix affiché correspond au prix de vente HT calculé sur le taux de marge désiré par l'utilisateur :</p>
+      <p><code>Prix Vente HT = Coût Global / (1 - Marge %)</code></p>
+
+      <h3>4. Empreinte Carbone (CO₂)</h3>
+      <p>L'impact environnemental prend en compte le trajet principal combiné au choix de motorisation pour le dernier kilomètre (le choix du fourgon électrique réduit drastiquement les émissions urbaines).</p>
+    </div>
+
+    <div class="doc-panel">
+      <h2><i class="fa-solid fa-ship" style="color:var(--amber)"></i> Analyse Graphique des Modes Utilisés</h2>
+      <div class="grid-modes">
+        <div class="mode-box">
+          <h4>✈️ Avion Cargo</h4>
+          <div class="image-placeholder">
+            <img src="https://images.unsplash.com/photo-1540962351504-03099e0a754b?auto=format&fit=crop&w=400&q=80" alt="Avion Cargo">
+          </div>
+          <p>Priorité à la vitesse de transit. Empreinte CO₂ élevée.</p>
+        </div>
+        <div class="mode-box">
+          <h4>🚢 Ligne Maritime</h4>
+          <div class="image-placeholder">
+            <img src="https://images.unsplash.com/photo-1494412574643-ff11b0a5c1c3?auto=format&fit=crop&w=400&q=80" alt="Porte-conteneurs">
+          </div>
+          <p>Idéal pour les volumes massifs. Coût extrêmement compétitif.</p>
+        </div>
+        <div class="mode-box">
+          <h4>🚄 Fret Ferroviaire</h4>
+          <div class="image-placeholder">
+            <img src="https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=400&q=80" alt="Train Fret">
+          </div>
+          <p>Compromis vertueux entre vitesse continentale et éco-responsabilité.</p>
+        </div>
+        <div class="mode-box">
+          <h4>🚚 Ligne Routière</h4>
+          <div class="image-placeholder">
+            <img src="https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=400&q=80" alt="Camion">
+          </div>
+          <p>Flexibilité indispensable pour le point-à-point et les hubs régionaux.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+  <script>
+    const MODES = {
+      air:  { name: "Avion Cargo", icon: "✈️", cost: 2.50, fixedCost: 350, co2: 800, speed: 800, fixedTime: 18, class: "air", distMod: 1.05 },
+      rail: { name: "Fret Ferroviaire", icon: "🚄", cost: 0.15, fixedCost: 120, co2: 20,  speed: 80,  fixedTime: 8,  class: "rail", distMod: 1.20 },
+      road: { name: "Ligne Routière", icon: "🚚", cost: 0.45, fixedCost: 60,  co2: 110, speed: 75,  fixedTime: 2,  class: "road", distMod: 1.25 },
+      sea:  { name: "Ligne Maritime", icon: "🚢", cost: 0.03, fixedCost: 450, co2: 12,  speed: 35,  fixedTime: 168, class: "sea", distMod: 2.30 }
+    };
+
+    const WEATHER_EVENTS = [
+      { title: "Typhon Pacifique", desc: "Retard maritime de +5 jours sur l'Asie.", affected: "sea", delay: 120, costMultiplier: 1.1 },
+      { title: "Grève des contrôleurs", desc: "Espace aérien saturé, Avion retardé de +18h.", affected: "air", delay: 18, costMultiplier: 1.2 },
+      { title: "Blocage Frontière", desc: "Contrôles accrus, +24h d'attente.", affected: "road", delay: 24, costMultiplier: 1.05 },
+      { title: "Météo Excellente", desc: "Aucun incident sur le réseau.", affected: "none", delay: 0, costMultiplier: 1.0 }
+    ];
+
+    let currentEvent = WEATHER_EVENTS[3];
+    let activeCalculatedData = null;
+    let selectedModeKey = "sea";
+    let myChart = null;
+    let map = null;
+    let routeLine = null;
+
+    window.onload = function() {
+      initMap();
+      renderAll();
+    };
+
+    function initMap() {
+      map = L.map('map').setView([46.2, 2.2], 2);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+    }
+
+    function selectWeatherEvent(index) {
+      currentEvent = WEATHER_EVENTS[parseInt(index)];
+      document.getElementById('weather-title').textContent = currentEvent.title;
+      document.getElementById('weather-desc').textContent = currentEvent.desc;
+      renderAll();
+    }
+
+    async function searchRoute() {
+      const start = document.getElementById('city-start').value;
+      const end = document.getElementById('city-end').value;
+      if(!start || !end) return;
+
+      try {
+        const r1 = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(start)}`);
+        const d1 = await r1.json();
+        const r2 = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(end)}`);
+        const d2 = await r2.json();
+
+        if(d1.length && d2.length) {
+          const lat1 = parseFloat(d1[0].lat), lon1 = parseFloat(d1[0].lon);
+          const lat2 = parseFloat(d2[0].lat), lon2 = parseFloat(d2[0].lon);
+
+          const R = 6371;
+          const dLat = (lat2-lat1) * Math.PI / 180;
+          const dLon = (lon2-lon1) * Math.PI / 180;
+          const a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLon/2)*Math.sin(dLon/2);
+          const d = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+          
+          document.getElementById('distance').value = Math.round(d);
+          if(routeLine) map.removeLayer(routeLine);
+          routeLine = L.polyline([[lat1, lon1], [lat2, lon2]], {color: 'var(--road)', weight: 4}).addTo(map);
+          map.fitBounds(routeLine.getBounds(), {padding: [20, 20]});
+          renderAll();
+        }
+      } catch(e) { console.warn("Échec du géocodage."); }
+    }
+
+    function calculateData() {
+      const dist = parseFloat(document.getElementById('distance').value) || 1;
+      const weight = parseFloat(document.getElementById('weight').value) || 1;
+      const cargoVal = parseFloat(document.getElementById('cargo-value').value) || 0;
+      const customCat = document.getElementById('customs-cat').value;
+      const lmDist = parseFloat(document.getElementById('last-mile-dist').value) || 0;
+      const lmVehicle = document.getElementById('last-mile-vehicle').value;
+      const marginPercent = parseFloat(document.getElementById('profit-margin').value) || 0;
+
+      const t = weight / 1000;
+
+      let customsRate = 0.045;
+      if(customCat === 'textile') customsRate = 0.12;
+      if(customCat === 'food') customsRate = 0.08;
+      const customsCost = cargoVal * customsRate;
+
+      let lmCost = lmDist * 2.10 + 45;
+      let lmCo2 = lmDist * 0.18 * t;
+      if(lmVehicle === 'electric-van') {
+        lmCost = lmDist * 1.50 + 60;
+        lmCo2 = lmDist * 0.02 * t;
+      }
+
+      let results = {};
+      for(let key in MODES) {
+        let m = MODES[key];
+        let realDist = dist * m.distMod;
+        let isImpossible = dist > 4000 && (key === 'road' || key === 'rail');
+        let eventDelay = (currentEvent.affected === key) ? currentEvent.delay : 0;
+        let eventCostMod = (currentEvent.affected === key) ? currentEvent.costMultiplier : 1.0;
+
+        let baseFret = (realDist * t * m.cost + m.fixedCost) * eventCostMod;
+        let baseCo2 = (realDist * t * m.co2);
+        let duration = (realDist / m.speed) + m.fixedTime + eventDelay;
+
+        if(key === 'sea' && dist > 4000) duration += 240;
+
+        let costPrice = baseFret + lmCost + customsCost;
+        if(isImpossible) costPrice *= 4;
+
+        let clientPriceHT = costPrice / (1 - (marginPercent / 100));
+
+        results[key] = {
+          name: m.name + (isImpossible ? " (Inadapté)" : ""),
+          icon: m.icon,
+          baseFret: Math.round(baseFret),
+          lmCost: Math.round(lmCost),
+          customsCost: Math.round(customsCost),
+          clientPriceHT: Math.round(clientPriceHT),
+          co2: Math.round((baseCo2 + lmCo2) / 1000),
+          hours: Math.round(duration * 10) / 10,
+          class: m.class
+        };
+      }
+      return results;
+    }
+
+    function renderAll() {
+      const results = calculateData();
+      activeCalculatedData = results;
+
+      const lowestCost = Math.min(...Object.values(results).map(r => r.clientPriceHT));
+      const lowestCo2 = Math.min(...Object.values(results).map(r => r.co2));
+
+      document.getElementById('eco-summary-box').innerHTML = `
+        <i class="fa-solid fa-seedling" style="color:var(--green)"></i> Éco-Performance : Itinéraire optimal à <b>${lowestCo2} kg de CO₂</b>.
+      `;
+
+      const container = document.getElementById('cards-container');
+      const tbody = document.getElementById('table-body');
+      container.innerHTML = '';
+      tbody.innerHTML = '';
+
+      for(let key in results) {
+        let r = results[key];
+        const isBestCost = r.clientPriceHT === lowestCost;
+        const isBestGreen = r.co2 === lowestCo2;
+        const dayDisplay = r.hours >= 24 ? Math.round(r.hours/24 * 10)/10 + " j" : r.hours + " h";
+        let borderClass = isBestCost ? 'best' : (isBestGreen ? 'green-choice' : '');
+
+        container.innerHTML += `
+          <div class="card ${r.class} ${borderClass}" onclick="generateInvoice('${key}')">
+            <div class="card-header">
+              <span>${r.name}</span>
+              <div style="display:flex; gap:2px;">
+                ${isBestCost ? '<span class="badge eco">ÉCO</span>' : ''}
+                ${isBestGreen ? '<span class="badge green">VERT</span>' : ''}
+              </div>
+            </div>
+            <div class="card-icon">${r.icon}</div>
+            <div class="metric"><span>Prix HT</span><span>${r.clientPriceHT.toLocaleString()} €</span></div>
+            <div class="metric"><span>CO₂</span><span>${r.co2.toLocaleString()} kg</span></div>
+            <div class="metric"><span>Délai</span><span>${dayDisplay}</span></div>
+          </div>
+        `;
+
+        tbody.innerHTML += `
+          <tr>
+            <td><b>${r.icon} ${r.name}</b></td>
+            <td>${r.baseFret.toLocaleString()} €</td>
+            <td>${r.lmCost.toLocaleString()} €</td>
+            <td>${r.customsCost.toLocaleString()} €</td>
+            <td style="color:var(--road); font-weight:700">${r.clientPriceHT.toLocaleString()} €</td>
+            <td>${r.co2.toLocaleString()} kg</td>
+            <td>${dayDisplay}</td>
+          </tr>
+        `;
+      }
+
+      updateInvoiceStyle();
+      generateInvoice(selectedModeKey);
+      renderChart(Object.values(results));
+    }
+
+    function generateInvoice(key) {
+      selectedModeKey = key;
+      const r = activeCalculatedData[key];
+      if(!r) return;
+
+      document.getElementById('inv-mode-title').textContent = `MODE : ${r.name.toUpperCase()}`;
+      const dayDisplay = r.hours >= 24 ? Math.round(r.hours/24 * 10)/10 + " jours" : r.hours + " heures";
+      const totalTTC = Math.round(r.clientPriceHT * 1.20);
+
+      document.getElementById('devis-content').innerHTML = `
+        <div class="devis-row"><span>Fret Principal</span><span>${r.baseFret.toLocaleString()} €</span></div>
+        <div class="devis-row"><span>Dernier Kilomètre</span><span>${r.lmCost.toLocaleString()} €</span></div>
+        <div class="devis-row"><span>Droits de Douane Est.</span><span>${r.customsCost.toLocaleString()} €</span></div>
+        <div class="devis-row" style="font-weight:700; color:var(--navy); margin-top:10px;"><span>TOTAL HT</span><span>${r.clientPriceHT.toLocaleString()} €</span></div>
+        <div class="devis-row" style="font-weight:700; font-size:14px; border-top:2px solid var(--ink); padding-top:5px;"><span>TOTAL TTC (TVA 20%)</span><span>${totalTTC.toLocaleString()} €</span></div>
+        <div style="margin-top:10px; font-size:12px; text-align:center;">
+          <i class="fa-solid fa-clock"></i> Transit estimé : <b>${dayDisplay}</b>
+        </div>
+      `;
+    }
+
+    function updateInvoiceStyle() {
+      document.getElementById('inv-client-label').textContent = document.getElementById('client-name').value.toUpperCase();
+    }
+
+    function renderChart(resultsArray) {
+      const ctx = document.getElementById('analyticsChart').getContext('2d');
+      if(myChart) myChart.destroy();
+
+      myChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: resultsArray.map(r => r.name),
+          datasets: [{
+            data: resultsArray.map(r => r.co2),
+            backgroundColor: ['#2E6F95', '#6A4C93', '#B5562C', '#1F7A5C']
+          }]
+        },
+        options: { responsive: true, plugins: { legend: { display: false } } }
+      });
+    }
+
+    function exportExcel() {
+      const rows = Object.values(activeCalculatedData).map(r => ({ Mode: r.name, "Prix HT (€)": r.clientPriceHT, "CO2 Global (kg)": r.co2, "Temps de transit (h)": r.hours }));
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Cotations");
+      XLSX.writeFile(wb, "export_logistique.xlsx");
+    }
+
+    function exportPDF() {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFont("Helvetica", "bold");
+      doc.text("COTATION LOGISTIQUE", 14, 20);
+      doc.setFont("Helvetica", "normal");
+      doc.text(`Client : ${document.getElementById('client-name').value}`, 14, 30);
+      
+      let y = 45;
+      for(let k in activeCalculatedData) {
+        let r = activeCalculatedData[k];
+        doc.text(`${r.name} -> Tarif HT: ${r.clientPriceHT} EUR | CO2: ${r.co2} kg`, 14, y);
+        y += 10;
+      }
+      doc.save("devis_logistique.pdf");
+    }
+  </script>
+</body>
+</html>
